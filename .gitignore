@@ -49,3 +49,4 @@ pair*
 *.p12
 *.py
 *.pyc
+!/scripts/test-anisette-wire.py

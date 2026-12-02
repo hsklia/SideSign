@@ -56,7 +56,7 @@ public struct RemoteAnisetteDataProvider: AnisetteDataProvider, Sendable {
         identifier: [UInt8],
         adiPb: [UInt8]
     ) async throws -> AnisetteDataResponse {
-        let cleanIdentifier = identifier.map { String(format: "%02x", $0) }.joined()
+        let cleanIdentifier = try Self.v3Identifier(identifier)
         let baseURL = serverURL.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
 
         // 1. If adiPb is present, attempt v3 /v3/get_headers
@@ -111,6 +111,7 @@ public struct RemoteAnisetteDataProvider: AnisetteDataProvider, Sendable {
         identifier: [UInt8],
         spim: [UInt8]
     ) async throws -> (cpim: Data, session: UInt32) {
+        let cleanIdentifier = try Self.v3Identifier(identifier)
         let baseURL = serverURL.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard let httpURL = URL(string: "\(baseURL)/\(Constants.URLs.v3ProvisioningSession)"),
               var webSocketComponents = URLComponents(url: httpURL, resolvingAgainstBaseURL: true) else {
@@ -123,8 +124,6 @@ public struct RemoteAnisetteDataProvider: AnisetteDataProvider, Sendable {
 
         let webSocketTask = URLSession.shared.webSocketTask(with: webSocketURL)
         webSocketTask.resume()
-
-        let cleanIdentifier = identifier.map { String(format: "%02x", $0) }.joined()
 
         do {
             while true {
@@ -206,6 +205,13 @@ public struct RemoteAnisetteDataProvider: AnisetteDataProvider, Sendable {
             throw AnisetteError.invalidAnisetteData
         }
         try await webSocketTask.send(.string(str))
+    }
+
+    private static func v3Identifier(_ bytes: [UInt8]) throws -> String {
+        guard bytes.count == 16 else { throw AnisetteError.invalidAnisetteData }
+        // V3 expects Base64 of the original bytes, not a hexadecimal UUID.
+        // Preserve the identity that produced an imported ADI blob.
+        return Data(bytes).base64EncodedString()
     }
 
     private func receiveWebSocketJSON(from webSocketTask: URLSessionWebSocketTask) async throws -> [String: Any] {

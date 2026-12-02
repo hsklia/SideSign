@@ -156,3 +156,22 @@ if let info = CertificateParser.parseCertificate(certDER) {
 ## License
 
 This project is licensed under the terms of the **GNU General Public License v3.0** (GPL-3.0).
+# iApps test fork: V3 identity wire contract
+
+This fork includes AI-assisted changes for iApps device testing; it is not an
+automated upstream contribution. The V3 HTTP header request and WebSocket
+provisioning reply both encode the original 16 identifier bytes as standard
+padded Base64, matching the imported ADI identity used by siboot. No identity,
+blob, server selection or account state is reset by this correction.
+
+Run the Swift suite against a temporary loopback HTTP/WebSocket fixture:
+
+```sh
+python3 scripts/test-anisette-wire.py
+```
+
+The production provider performs real URLSession HTTP/WebSocket requests to
+127.0.0.1. Public dummy identifiers, ADI/SPIM/PTM/TK bytes and fixed responses
+exercise the wire contract; no Apple endpoint, account or private material is
+used. The header regression was observed failing with the old hex encoding.
+Physical account restoration and refresh are separate acceptance checks.

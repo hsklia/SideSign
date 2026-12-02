@@ -7,6 +7,7 @@
 //
 
 import Testing
+import Foundation
 @testable import SideSign
 import CodeSignKit
 import GSACryptoKit
