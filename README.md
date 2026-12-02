@@ -163,6 +163,9 @@ automated upstream contribution. The V3 HTTP header request and WebSocket
 provisioning reply both encode the original 16 identifier bytes as standard
 padded Base64, matching the imported ADI identity used by siboot. No identity,
 blob, server selection or account state is reset by this correction.
+The remote manager also derives the default `X-Apple-I-MD-LU` from the SHA-256
+of those same raw identifier bytes and retains the matching UUID device ID.
+Explicit caller header overrides and local-provider behavior are preserved.
 
 Run the Swift suite against a temporary loopback HTTP/WebSocket fixture:
 
@@ -174,4 +177,7 @@ The production provider performs real URLSession HTTP/WebSocket requests to
 127.0.0.1. Public dummy identifiers, ADI/SPIM/PTM/TK bytes and fixed responses
 exercise the wire contract; no Apple endpoint, account or private material is
 used. The header regression was observed failing with the old hex encoding.
+An additional manager-level regression was observed failing with the unrelated
+default local-user ID; it now checks the imported Base64 identity, generated
+headers, and absence of re-provisioning through the real AnisetteKit client.
 Physical account restoration and refresh are separate acceptance checks.

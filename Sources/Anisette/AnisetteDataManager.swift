@@ -435,12 +435,26 @@ public final class AnisetteDataManager: @unchecked Sendable {
 
         let clientInfo = headers?.clientInfo ?? Constants.Anisette.defaultClientInfo
         let client = try await getClient(for: resolvedMode, clientInfo: clientInfo)
+        var identityHeaders = headers
+        if case .remote = resolvedMode {
+            // Match the identity that provisioned the remote ADI blob. Keep
+            // explicit caller overrides; local providers retain their behavior.
+            var value = headers ?? AnisetteRequestHeaders()
+            var bytes = identifier.uuid
+            let rawIdentifier = withUnsafeBytes(of: &bytes) { Data($0) }
+            if value.localUserID == nil {
+                value.localUserID = Crypto.SHA256.hash(data: rawIdentifier)
+                    .map { String(format: "%02x", $0) }.joined()
+            }
+            if value.deviceID == nil { value.deviceID = identifier.uuidString.uppercased() }
+            identityHeaders = value
+        }
 
         do {
             let (rawHeaders, newBlob) = try await client.getAnisetteData(
                 identifier: identifier,
                 storage: .memory(existingBlob: existingAdiBlob),
-                headers: headers
+                headers: identityHeaders
             )
 
             let anisetteData = try Self.validateAndCreateAnisetteData(from: rawHeaders)

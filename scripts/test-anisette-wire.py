@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 IDENTIFIER = bytes(range(16))
 BLOB = b'fixture-adi-pb'
-COUNTS = {'requests': 0, 'legacy': 0}
+COUNTS = {'requests': 0, 'legacy': 0, 'headers': 0, 'provisions': 0}
 LOCK = threading.Lock()
 
 def encoded(value):
@@ -51,6 +51,7 @@ class Fixture(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(length))
         with LOCK:
             COUNTS['requests'] += 1
+            COUNTS['headers'] += 1
         if decoded(body.get('identifier')) != IDENTIFIER:
             self.reply({'result': 'GetHeadersError', 'message': 'fixture identifier must be Base64 of the original 16 bytes'})
         elif decoded(body.get('adi_pb')) != BLOB:
@@ -91,6 +92,7 @@ class Fixture(BaseHTTPRequestHandler):
             return
         with LOCK:
             COUNTS['requests'] += 1
+            COUNTS['provisions'] += 1
         key = self.headers['Sec-WebSocket-Key']
         accept = encoded(hashlib.sha1((key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest())
         self.send_response(101)
